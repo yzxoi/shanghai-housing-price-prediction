@@ -9,21 +9,51 @@
 ```
 SH/
 ├── README.md                              # 本文件（使用说明）
+├── predict.py                             # ⭐ 评测脚本（单文件，一键预测）
 ├── sh_housing_project/
 │   ├── feature_engineering.py             # 特征工程模块
-│   ├── final_solution.py                  # 最终解决方案（单数据集训练）
+│   ├── final_solution.py                  # 单数据集训练方案
 │   ├── merge_and_train.py                 # 数据融合训练 v1
 │   ├── merge_and_train_v2.py              # 数据融合训练 v2（最终版）
 │   └── models/
-│       ├── merged_best_model_final.pkl    # 最佳 Stacking 模型
+│       ├── merged_best_model_final.pkl    # ⭐ 最佳 Stacking 模型
 │       ├── merged_target_encodings.pkl    # Target Encoding 映射表
 │       ├── feature_columns.pkl            # 特征列列表
 │       ├── merged_final_report.txt        # 最终训练报告
 │       └── model_comparison.csv           # 模型性能对比
-└── python-for-ai/                         # 课程仓库（来源）
-    └── week11/notebooks/
-        └── sh_housing_part1.csv           # part1 数据集（训练 + 验证）
 ```
+
+---
+
+## 🚀 快速评测（一行命令）
+
+将 part2 的 CSV 文件放入仓库根目录，运行：
+
+```bash
+# 安装依赖
+pip install numpy pandas scikit-learn xgboost lightgbm catboost joblib
+
+# 一键预测
+python3 predict.py sh_housing_part2.csv
+```
+
+输出文件 `predictions.csv`，包含一列 `house_price_predicted`。
+
+### 更多用法
+
+```bash
+# 指定输入和输出路径
+python3 predict.py /path/to/part2.csv /path/to/output.csv
+
+# 查看帮助
+python3 predict.py
+```
+
+### 评测脚本特性
+
+- **⚡ 单文件**：特征工程内嵌在 `predict.py` 中，无需 `PYTHONPATH` 配置
+- **🔄 自动回退**：新小区/新板块自动使用上级统计量，不会报错
+- **📊 输出统计**：预测完成后自动打印预测值的分布（min/max/median/mean）
 
 ---
 
@@ -67,7 +97,7 @@ SH/
                        │
               Ridge Regression (元学习器)
                        │
-                   预测结果
+                    预测结果
 ```
 
 - **基学习器**：XGBoost、LightGBM、CatBoost（各独立训练）
@@ -87,51 +117,7 @@ SH/
 
 ---
 
-## 🧪 如何评测
-
-### 环境要求
-
-```bash
-pip install numpy pandas scikit-learn xgboost lightgbm catboost joblib
-```
-
-### 1️⃣ 对 part2 进行预测
-
-```python
-import pandas as pd
-import joblib
-import sys
-sys.path.append('sh_housing_project')
-
-from feature_engineering import create_features, get_feature_columns
-
-# 加载模型和参数
-model = joblib.load('sh_housing_project/models/merged_best_model_final.pkl')
-target_encodings = joblib.load('sh_housing_project/models/merged_target_encodings.pkl')
-feat_cols = joblib.load('sh_housing_project/models/feature_columns.pkl')
-
-# 读取 part2
-df_part2 = pd.read_csv('sh_housing_part2.csv')
-
-# 特征工程（is_train=False 以使用训练集计算好的映射）
-df_feat, _ = create_features(df_part2, is_train=False, target_encodings=target_encodings)
-
-# 确保所有特征列存在
-for col in feat_cols:
-    if col not in df_feat.columns:
-        df_feat[col] = 0
-
-# 预测
-X = df_feat[feat_cols].values
-predictions = model.predict(X)
-
-# 输出结果
-result = pd.DataFrame({'house_price_predicted': predictions.round(2)})
-result.to_csv('predictions.csv', index=False)
-print(f"✅ 预测结果已保存至 predictions.csv")
-```
-
-### 2️⃣ 评测指标
+## 📊 评测指标
 
 测评将使用 **part2** 的真实 label 进行评估，主要指标：
 
@@ -142,14 +128,35 @@ print(f"✅ 预测结果已保存至 predictions.csv")
 | **MAE** | 平均绝对误差（万元） | $\frac{1}{n}\sum\|y_i - \hat{y}_i\|$ |
 | **MAPE** | 平均百分比误差 | $\frac{100\%}{n}\sum\|\frac{y_i - \hat{y}_i}{y_i}\|$ |
 
-### 3️⃣ 对 part2 结果的预期
-
-由于 part2 与 part1 共享小区分布，预期表现：
+### 对 part2 的预期
 
 | 条件 | 预期 R² |
 |------|:-------:|
 | part2 小区均在 part1 中出现过 | **~0.94-0.96** |
 | part2 有少量新小区/新板块 | **~0.88-0.92** |
+
+---
+
+## 🔬 完整训练流程（复现用）
+
+```bash
+# 1. 克隆仓库
+git clone https://github.com/yzxoi/shanghai-housing-price-prediction.git
+cd shanghai-housing-price-prediction
+
+# 2. 下载 tz28 公开数据集
+curl -sL "https://github.com/tz28/Price-prediction-and-recommendation-of-second-hand-housing-in-Shanghai/raw/master/database_poject/lianjia_data1.txt" -o /tmp/tz28_data.txt
+
+# 3. 安装依赖
+pip install numpy pandas scikit-learn xgboost lightgbm catboost joblib
+
+# 4. 运行融合训练
+cd sh_housing_project
+python3 merge_and_train_v2.py
+
+# 5. 查看报告
+cat models/merged_final_report.txt
+```
 
 ---
 
@@ -163,26 +170,6 @@ print(f"✅ 预测结果已保存至 predictions.csv")
 - **补充数据**：融合了 tz28 的 42,084 条链家数据（去重后新增 9,047 条）
 
 > tz28 公开数据集地址：https://github.com/tz28/Price-prediction-and-recommendation-of-second-hand-housing-in-Shanghai
-
----
-
-## 🔬 完整训练流程（复现用）
-
-```bash
-# 1. 克隆仓库（如果还没有）
-git clone <repo_url>
-cd SH
-
-# 2. 下载 tz28 数据集
-curl -sL "https://github.com/tz28/Price-prediction-and-recommendation-of-second-hand-housing-in-Shanghai/raw/master/database_poject/lianjia_data1.txt" -o /tmp/tz28_data.txt
-
-# 3. 运行融合训练
-cd sh_housing_project
-python3 merge_and_train_v2.py
-
-# 4. 查看报告
-cat models/merged_final_report.txt
-```
 
 ---
 
