@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+catboost_info/
+.DS_Store
+*.png
+*.jpg
+*.zip
+*~
+papers/
+python-for-ai/
+sh_housing_project/sh_housing_pipeline.py
+sh_housing_project/models/best_stacking_model.pkl
+sh_housing_project/models/final_report.txt
+sh_housing_project/models/merged_best_model.pkl
+sh_housing_project/models/merged_report.txt
+sh_housing_project/models/scaler.pkl
+sh_housing_project/models/target_encodings.pkl
